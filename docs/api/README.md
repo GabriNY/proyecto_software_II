@@ -27,7 +27,7 @@ Proyecto final de Ingeniería de Software II — UCSP. Issue [#62](https://githu
 | URL base | `http://localhost:8080/api` |
 | Operaciones | 20 (18 rutas distintas) |
 | Seguridad declarada | 15 operaciones JWT Bearer, 5 públicas |
-| Esquemas | 13 |
+| Esquemas | 14 |
 
 La referencia principal es el [contrato exportado](openapi.json), obtenido del backend en ejecución. La documentación se genera a partir de los controladores y las anotaciones OpenAPI. El esquema `bearerAuth` se registra mediante `OpenApiConfig.java`; la seguridad efectiva se aplica en `SpringSecurityConfig.java` y el filtro JWT. Declarar un candado en Swagger no concede ni impone por sí mismo permisos.
 
@@ -96,8 +96,8 @@ Consulta del catálogo y administración de productos.
 |---|---|---|---|---|---|---|
 | `GET /product` | Listar productos | Público | `page`: integer (int32), query, pred. 1; `size`: integer (int32), query, pred. 3 | — | PageProductInfo | 400 |
 | `GET /product/{productId}` | Consultar producto | Público | `productId`: string, path | — | ProductInfo | — |
-| `POST /seller/product/new` | Crear producto | MANAGER | — | ProductInfo | ProductInfo | 400, 401, 403 |
-| `PUT /seller/product/{id}/edit` | Editar producto | EMPLOYEE o MANAGER | `id`: string, path | ProductInfo | ProductInfo | 400, 401, 403 |
+| `POST /seller/product/new` | Crear producto | MANAGER | — | ProductRequest | ProductInfo | 400, 401, 403 |
+| `PUT /seller/product/{id}/edit` | Editar producto | EMPLOYEE o MANAGER | `id`: string, path | ProductRequest | ProductInfo | 400, 401, 403 |
 | `DELETE /seller/product/{id}/delete` | Eliminar producto | MANAGER | `id`: string, path | — | Sin cuerpo | 401, 403 |
 
 ### Categorías
@@ -145,7 +145,22 @@ Los detalles por operación y sus esquemas se encuentran en [openapi.json](opena
 
 ## Modelos de datos
 
-Los siguientes 13 esquemas se extraen del contrato generado. Los campos requeridos y restricciones se presentan tal como aparecen en el JSON; esto no implica que todas las restricciones hayan sido probadas ni que cada campo sea obligatorio en todos los contextos.
+Los siguientes 14 esquemas se extraen del contrato generado. Los campos requeridos y restricciones se presentan tal como aparecen en el JSON; esto no implica que todas las restricciones hayan sido probadas ni que cada campo sea obligatorio en todos los contextos.
+
+### `ProductRequest`
+
+Modelo de entrada incorporado por el PR #66 para crear y editar productos. La respuesta sigue siendo `ProductInfo`.
+
+| Campo | Tipo | Requerido en OpenAPI | Restricción |
+|---|---|---|---|
+| `productId` | string | No | El ID de edición debe coincidir con la ruta. |
+| `productName` | string | Sí | — |
+| `productPrice` | number | Sí | — |
+| `productStock` | integer (int32) | Sí | mínimo 0 |
+| `productDescription` | string | No | — |
+| `productIcon` | string | No | — |
+| `productStatus` | integer (int32) | No | El servicio valida el estado. |
+| `categoryType` | integer (int32) | No | El servicio comprueba que exista la categoría. |
 
 ### `ProductInfo`
 
