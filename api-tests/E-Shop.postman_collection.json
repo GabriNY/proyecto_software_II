@@ -1319,6 +1319,36 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Categoria inexistente - regresion 404",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/category/10?page=1&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"No se exponen detalles internos\", () => {",
+                      "    pm.expect(pm.response.text()).not.to.match(/\"(trace|exception)\"\\s*:|me\\.zhulin\\.shopapi|java\\.lang\\./i);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },
