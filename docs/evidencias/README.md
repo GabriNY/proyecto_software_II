@@ -2,65 +2,104 @@
 
 [← Volver al README](../../README.md)
 
-Las evidencias se organizan según los criterios de la rúbrica. Los reportes que ya existen en el repositorio **se enlazan, no se duplican**. Las capturas nuevas se guardan en esta carpeta con el nombre `NN-descripcion.png`.
+Capturas de la ejecución final, ordenadas según los criterios de la rúbrica. Los reportes que ya estaban en el repositorio se enlazan al final y no se copian aquí.
 
-> Las capturas no deben mostrar contraseñas, secretos JWT ni credenciales de Jenkins.
+> Las capturas no muestran contraseñas, secretos JWT ni credenciales de Jenkins.
 
 ## 1. Repositorio y gestión de cambios
 
-| Evidencia | Ubicación |
-|---|---|
-| Ramas `main`, `development`, `feature/*`, `fix/*`, `refactor/*` | `01-ramas.png` ⏳ |
-| Historial de merges y Pull Requests | `02-pull-requests.png` ⏳ |
-| Tablero GitHub Projects con sus 5 columnas | `03-github-project.png` ⏳ |
-| Issue con etiqueta, responsable, checklist y PR vinculado | `04-issue-trazabilidad.png` ⏳ |
-| Release `v1.0.0` | `05-release.png` ⏳ |
+**Ramas del repositorio**
 
-## 2. Pipeline CI/CD
+![Ramas](01-ramas.png)
 
-| Evidencia | Ubicación |
-|---|---|
-| Vista de las 14 etapas en Jenkins | `10-jenkins-etapas.png` ⏳ |
-| Historial de builds y tendencia de pruebas (377 aprobadas) | `11-jenkins-tendencia.png` ⏳ |
-| Ejecución disparada por Poll SCM | `12-jenkins-pollscm.png` ⏳ |
-| Aprobación manual del despliegue ante advertencias | `13-jenkins-aprobacion.png` ⏳ |
-| Artefactos publicados (JAR y reportes) | `14-jenkins-artefactos.png` ⏳ |
+**Historial de merges** (salida de `git log --graph` sobre `main`)
+
+![Historial de git](01-historial-git.png)
+
+**Pull Requests integrados**
+
+![Pull Requests cerrados](02-pull-requests.png)
+
+**Tablero en GitHub Projects**
+
+![Tablero del proyecto](03-github-project.png)
+
+**Issue con etiqueta, responsable, checklist y PR vinculado**
+
+![Trazabilidad de un issue](04-issue-trazabilidad.png)
+
+## 2. Pipeline CI/CD en Jenkins
+
+**Las 14 etapas por ejecución** (la etapa 11, ZAP, queda en amarillo por advertencias)
+
+![Etapas del pipeline](10-jenkins-etapas.png)
+
+**Quality Gate y tendencia de pruebas** (377 pruebas aprobadas en el build #22)
+
+![Panel del job en Jenkins](11-jenkins-tendencia.png)
+
+**Ejecución disparada por cambios en el repositorio** (Poll SCM)
+
+![Build disparado por Poll SCM](12-jenkins-pollscm.png)
+
+**Aprobación manual del despliegue por las advertencias de ZAP**
+
+![Aprobación del despliegue](13-jenkins-aprobacion.png)
+
+**Artefactos publicados**
+
+![Artefactos del build #23](14-jenkins-artefactos.png)
 
 ## 3. Calidad y pruebas
 
-| Criterio | Evidencia | Ubicación |
-|---|---|---|
-| Análisis estático | Quality Gate *Passed* en SonarQube (análisis actual) | `20-sonarqube.png` ⏳ |
-| Pruebas unitarias | 127 pruebas en el reporte JUnit de Jenkins | `21-junit.png` ⏳ |
-| Cobertura | reporte JaCoCo | `22-jacoco.png` ⏳ |
-| Pruebas de API | reportes Newman antes y después de las correcciones | [api-tests/evidencias](../../api-tests/evidencias) |
-| | guía y resultados (64 solicitudes, 235 verificaciones) | [api-tests/README.md](../../api-tests/README.md) |
-| Pruebas funcionales | 15 pruebas Selenium aprobadas | `23-selenium.png` ⏳ |
-| Rendimiento | dashboard HTML de JMeter del pipeline | `24-jmeter.png` ⏳ |
-| | reportes de escenarios complementarios (hasta 100 usuarios) | [performance-tests/reportes](../../performance-tests/reportes) y [performance-tests/readme.md](../../performance-tests/readme.md) |
-| Seguridad | reportes ZAP iniciales y posteriores a las correcciones | [security-tests/evidencias](../../security-tests/evidencias) |
-| | análisis y política | [security-tests/README.md](../../security-tests/README.md) |
+**SonarQube: Quality Gate Passed**
 
-## 4. Documentación de la API
+![Dashboard de SonarQube](20-sonarqube.png)
+
+**Pruebas unitarias en Maven** (127 pruebas, 0 fallos)
+
+![Salida de Maven con JUnit](21-junit-jacoco.png)
+
+**Cobertura con JaCoCo**
+
+![Reporte JaCoCo](22-jacoco.png)
+
+**Pruebas funcionales con Selenium** (15 pruebas, 0 fallos)
+
+![Salida de Selenium](23-selenium.png)
+
+**Pruebas de rendimiento con JMeter** (40 muestras, 0 % de errores)
+
+![Dashboard de JMeter](24-jmeter.png)
+
+## 4. Despliegue
+
+**Contenedores del entorno `eshop-release`** (`docker ps`)
+
+![Contenedores en ejecución](30-docker-release.png)
+
+**Volúmenes de Docker** (`docker volume ls`)
+
+![Volúmenes](31-volumen.png)
+
+**Etapa 14: verificación del despliegue final**
+
+![Verificación del despliegue](32-verificacion-despliegue.png)
+
+**Aplicación en http://localhost:8082**
+
+![Catálogo](33-catalogo.png)
+
+**Persistencia: la base ya inicializada conserva sus datos en un nuevo despliegue**
+
+![Persistencia de datos](34-persistencia.png)
+
+## Reportes que ya están en el repositorio
 
 | Evidencia | Ubicación |
 |---|---|
-| Swagger UI, endpoint documentado, login, carrito con y sin JWT, inventario de endpoints | [docs/api/evidencias](../api/evidencias) |
+| Swagger UI, login y carrito con y sin JWT | [docs/api/evidencias](../api/evidencias) |
+| Reportes Newman antes y después de las correcciones | [api-tests/evidencias](../../api-tests/evidencias) |
+| Reportes OWASP ZAP iniciales y finales | [security-tests/evidencias](../../security-tests/evidencias) |
+| Reportes JMeter con hasta 100 usuarios | [performance-tests/reportes](../../performance-tests/reportes) y [performance-tests/evidencias](../../performance-tests/evidencias) |
 | Contrato OpenAPI | [docs/api/openapi.json](../api/openapi.json) |
-
-## 5. Despliegue
-
-| Evidencia | Ubicación |
-|---|---|
-| Contenedores de `eshop-release` en ejecución (`docker ps`) | `30-docker-release.png` ⏳ |
-| Volumen persistente `eshop-release_db-data` (`docker volume ls`) | `31-volumen.png` ⏳ |
-| Etapa 14: verificación del despliegue final | `32-verificacion-despliegue.png` ⏳ |
-
-## Aplicación web
-
-| Evidencia | Ubicación |
-|---|---|
-| Catálogo en http://localhost:8082 | `40-catalogo.png` ⏳ |
-| Carrito con productos | `41-carrito.png` ⏳ |
-| Pedidos del cliente | `42-pedidos.png` ⏳ |
-| Administración de productos (empleado o gerente) | `43-admin-productos.png` ⏳ |
