@@ -8,13 +8,24 @@
 > con todas sus dependencias actualizadas (Java 11 -> 21, Spring Boot 2.2 -> 4.1, Angular 7 -> 21).
 > La funcionalidad no cambio. El detalle de la migracion esta en [MIGRATION.md](./MIGRATION.md).
 
-This is a Single Page Appliaction with client-side rendering. It includes [backend](https://github.com/zhulinn/SpringBoot-Angular7-ShoppingCart/tree/backend) and [frontend](https://github.com/zhulinn/SpringBoot-Angular7-ShoppingCart/tree/frontend) two seperate projects on different branches.
+This is a Single Page Application with client-side rendering. This repository contains the [backend](./backend/) and [frontend](./frontend/) projects.
 The frontend client makes API calls to the backend server when it is running.
 > This project is based on my previous project [Online-Shopping-Store](https://github.com/zhulinn/Online-Shopping-Store), which uses FreeMarker as template engine for server-side rendering. 
 > 
 #### Live Demo: [https://springboot-angular-shop.herokuapp.com/](https://springboot-angular-shop.herokuapp.com/) Heroku has removed free tier on Postgres, the demo is no longer working...:(
 
 For Heroku application repo cloning, please check [Angular7-SpringBoot-hybrid-project](https://github.com/zhulinn/Angular7-SpringBoot-hybrid-project).
+
+## Índice
+
+- [Screenshot](#screenshot)
+- [Features](#features)
+- [Technology Stacks](#technology-stacks)
+- [Database Schema](#database-schema)
+- [How to Run](#how-to-run)
+- [Cuentas de ejemplo](#cuentas-de-ejemplo)
+- [Comandos de construccion](#comandos-de-construccion)
+- [Documentación de APIs REST](#documentación-de-apis-rest)
 
 ## Screenshot
 ![](https://raw.githubusercontent.com/zhulinn/blog/hexo/source/uploads/post_pics/spring-angular/cart.png)
@@ -42,6 +53,7 @@ For Heroku application repo cloning, please check [Angular7-SpringBoot-hybrid-pr
   - PostgreSQL 17
   - Maven 3.9 (Maven Wrapper incluido)
   - JUnit 5 + Mockito
+  - Springdoc OpenAPI 3.1.1 + Swagger UI
 
 **Frontend**
   - Angular 21
@@ -56,7 +68,7 @@ For Heroku application repo cloning, please check [Angular7-SpringBoot-hybrid-pr
 
 ![](https://raw.githubusercontent.com/zhulinn/blog/hexo/source/uploads/post_pics/spring-angular/db.png)
 
-## How to  Run
+## How to Run
 
 Start the backend server before the frontend client.  
 
@@ -93,7 +105,7 @@ docker compose up --build
 
 ## Cuentas de ejemplo
 
-Cargadas por `import.sql`. Contrasena: **`123`** en todas.
+Cargadas por `import.sql` en el entorno local de demostración. Consulta las credenciales de pruebas en tu entorno; no uses estas cuentas en producción ni publiques contraseñas o JWT.
 
 | Correo | Rol |
 |---|---|
@@ -111,3 +123,35 @@ Cargadas por `import.sql`. Contrasena: **`123`** en todas.
 | Analisis estatico | - | `npm run lint` |
 | Empaquetar | `./mvnw clean package` | `npm run build` |
 
+## Documentación de APIs REST
+
+La API REST de E-Shop utiliza **OpenAPI 3.1.0** y **Swagger UI** mediante Springdoc OpenAPI 3.1.1. Incluye 20 operaciones distribuidas en cinco módulos; 15 declaran autenticación JWT Bearer y cinco son públicas.
+
+| Módulo | Propósito | Operaciones |
+|---|---|---:|
+| Usuarios y autenticación | Registro, inicio de sesión y perfil | 4 |
+| Productos | Catálogo y administración de productos | 5 |
+| Categorías | Consulta de categorías y productos paginados | 1 |
+| Carrito | Gestión del carrito y checkout | 6 |
+| Pedidos | Consulta, cancelación y finalización | 4 |
+
+Para iniciar solo los servicios necesarios en un entorno local de pruebas, desde la raíz del repositorio:
+
+```bash
+docker compose up -d --build db backend
+```
+
+> Utiliza una base de datos de pruebas: la configuración de Hibernate puede recrear el esquema al arrancar el backend.
+
+- Swagger UI: <http://localhost:8080/api/swagger-ui/index.html>
+- Contrato JSON en ejecución: <http://localhost:8080/api/v3/api-docs>
+- Contrato YAML en ejecución: <http://localhost:8080/api/v3/api-docs.yaml>
+- [Guía de API: operaciones, permisos, parámetros, modelos y validaciones](docs/api/README.md).
+- [Especificación OpenAPI exportada](docs/api/openapi.json).
+- [Evidencias de funcionamiento](docs/api/evidencias/).
+
+Las operaciones privadas se pueden probar desde Swagger con un JWT obtenido mediante `POST /login` y el botón **Authorize**. La documentación no cambia las reglas de autorización de los endpoints existentes.
+
+En la validación local de esta implementación se ejecutaron 124 pruebas del backend sin fallos ni errores; se comprobó el acceso público al catálogo y el acceso al carrito con y sin autenticación. Las pruebas HTTP exhaustivas e integración con Jenkins se gestionan por separado.
+
+Trazabilidad: [Issue #62](https://github.com/GabriNY/proyecto_software_II/issues/62).
