@@ -119,3 +119,32 @@ No se modifica el Jenkinsfile en esta rama. La ejecución completa falla si exis
 ## Trazabilidad
 
 Issue #67; rama `feature/api-tests`. El PR #65 aportó Swagger; PR #66 cambió el DTO de productos y la configuración CI. La colección se construyó a partir del ZIP del repositorio y el contrato actualizado. Pruebas estáticas y simulación no equivalen a ejecución real contra E-Shop: conservar resultados efectivos, abrir Issues por defectos y registrar el número de build Jenkins cuando corresponda.
+
+## Corrección de seguridad — Issue #68
+
+Durante la ejecución inicial de las pruebas automatizadas se detectó que los endpoints de registro, consulta de perfil y actualización de perfil exponían el atributo `password` en sus respuestas JSON.
+
+Se registró el defecto en el Issue #68 y se implementó una corrección independiente mediante `@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)` en la entidad User.
+
+También se documentó el atributo como de solo escritura mediante `@Schema(accessMode = Schema.AccessMode.WRITE_ONLY)` y se eliminó la contraseña de la representación textual del usuario.
+
+### Resultados antes y después
+
+| Indicador | Antes | Después |
+|---|---:|---:|
+| Solicitudes HTTP | 63 | 63 |
+| Verificaciones funcionales exitosas | 212/212 | 212/212 |
+| Verificaciones de seguridad exitosas | 17/20 | 20/20 |
+| Verificaciones totales exitosas | 229/232 | 232/232 |
+| Fallos | 3 | 0 |
+
+Después de la corrección también se ejecutaron satisfactoriamente las 126 pruebas existentes del backend mediante Maven.
+
+Las verificaciones Newman se mantuvieron sin modificaciones, demostrando que la corrección elimina el defecto detectado sin introducir regresiones en la suite.
+
+### Evidencias
+
+- [Reporte funcional inicial](evidencias/01-functional.html)
+- [Reporte de seguridad antes de la corrección](evidencias/02-security-before-fix.html)
+- [Reporte de seguridad después de la corrección](evidencias/03-security-after-fix.html)
+- [Reporte funcional después de la corrección](evidencias/04-functional-after-fix.html)
