@@ -115,6 +115,7 @@ pipeline {
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
                     dir('api-tests') {
+                        bat 'if exist reports rmdir /s /q reports'
                         bat 'npm.cmd ci'
 
                         withCredentials([
@@ -140,7 +141,7 @@ pipeline {
             post {
                 always {
                     archiveArtifacts(
-                        artifacts: 'api-tests/reports/all.html',
+                        artifacts: 'api-tests/reports/all.html,api-tests/reports/all.xml',
                         allowEmptyArchive: true
                     )
 
