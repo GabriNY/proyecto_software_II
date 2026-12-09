@@ -1,6 +1,6 @@
 
 package com.shop.tests;
-
+import org.openqa.selenium.chrome.ChromeOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,9 +23,24 @@ public class LoginFunctionalTest {
 
     @BeforeEach
     void setup() {
-        driver = new ChromeDriver();
+        ChromeOptions options = new ChromeOptions();
+
+        boolean headless = Boolean.getBoolean("headless");
+
+        if (headless) {
+            options.addArguments("--headless=new");
+        }
+
+        options.addArguments("--window-size=1920,1080");
+
+        driver = new ChromeDriver(options);
+
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        driver.manage().window().maximize();
+
+        if (!headless) {
+            driver.manage().window().maximize();
+        }
+
         driver.get(BASE_URL + "/login");
     }
 

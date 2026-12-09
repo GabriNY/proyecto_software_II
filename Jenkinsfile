@@ -104,7 +104,16 @@ pipeline {
                 }
             }
         }
-        stage('8. Publicacion de Artefactos') {
+        stage('8. Pruebas Funcionales Selenium') {
+            steps {
+                timeout(time: 15, unit: 'MINUTES') {
+                    dir('backend') {
+                        bat 'mvnw.cmd -B -f ../functional-tests/pom.xml -Dheadless=true clean test'
+                    }
+                }
+            }
+        }
+        stage('9. Publicacion de Artefactos') {
                 steps {
                     archiveArtifacts(
                         artifacts: 'backend/target/*.jar',
