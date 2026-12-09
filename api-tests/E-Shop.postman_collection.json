@@ -1,0 +1,2985 @@
+{
+  "info": {
+    "name": "E-Shop API Tests (#67)",
+    "description": "Entorno local de pruebas autorizado. Ejecutar carpetas completas en orden. Funcional y Seguridad son independientes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(() => {",
+          "if (!pm.environment.get(\"run_id\")) {",
+          "    const id = pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\");",
+          "    pm.environment.set(\"run_id\", id);",
+          "    pm.environment.set(\"fresh_password\", pm.variables.replaceIn(\"{{$guid}}\"));",
+          "}",
+          "const id = pm.environment.get(\"run_id\");",
+          "if (!pm.environment.get(\"fresh_email\")) pm.environment.set(\"fresh_email\", \"api-\" + id + \"@example.test\");",
+          "if (!pm.environment.get(\"security_email\")) pm.environment.set(\"security_email\", \"security-\" + id + \"@example.test\");",
+          "if (!pm.environment.get(\"product_id\")) pm.environment.set(\"product_id\", \"API-\" + id);",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(() => {",
+          "pm.test(\"Tiempo de respuesta dentro del umbral (ms)\", () => pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"max_ms\") || 2000)));",
+          "})();"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Funcional",
+      "item": [
+        {
+          "name": "01 Usuarios y autenticacion",
+          "item": [
+            {
+              "name": "Login rechazado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"customer_email\"), password: \"invalid-\" + pm.environment.get(\"run_id\")}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login customer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"customer_email\"), password: pm.environment.get(\"customer_password\")}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema JWT\", () => pm.expect(Boolean(data && typeof data.token === \"string\" && data.token.split(\".\").length === 3 && data.type === \"Bearer\" && typeof data.name === \"string\")).to.be.true);",
+                      "pm.test(\"Cuenta y rol correctos\", () => pm.expect(Boolean(data && data.account === pm.environment.get(\"customer_email\") && data.role === \"ROLE_CUSTOMER\")).to.be.true);",
+                      "if (pm.response.code === 200 && data && typeof data.token === \"string\") pm.environment.set(\"token_customer\", data.token);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login manager",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"manager_email\"), password: pm.environment.get(\"manager_password\")}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema JWT\", () => pm.expect(Boolean(data && typeof data.token === \"string\" && data.token.split(\".\").length === 3 && data.type === \"Bearer\" && typeof data.name === \"string\")).to.be.true);",
+                      "pm.test(\"Cuenta y rol correctos\", () => pm.expect(Boolean(data && data.account === pm.environment.get(\"manager_email\") && data.role === \"ROLE_MANAGER\")).to.be.true);",
+                      "if (pm.response.code === 200 && data && typeof data.token === \"string\") pm.environment.set(\"token_manager\", data.token);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login employee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"employee_email\"), password: pm.environment.get(\"employee_password\")}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema JWT\", () => pm.expect(Boolean(data && typeof data.token === \"string\" && data.token.split(\".\").length === 3 && data.type === \"Bearer\" && typeof data.name === \"string\")).to.be.true);",
+                      "pm.test(\"Cuenta y rol correctos\", () => pm.expect(Boolean(data && data.account === pm.environment.get(\"employee_email\") && data.role === \"ROLE_EMPLOYEE\")).to.be.true);",
+                      "if (pm.response.code === 200 && data && typeof data.token === \"string\") pm.environment.set(\"token_employee\", data.token);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registro cliente aislado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/register",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({email: pm.environment.get(\"fresh_email\"), password: pm.environment.get(\"fresh_password\"), name: \"Newman Fixture\", phone: \"5550101\", address: \"Local test\", active: true, role: \"ROLE_CUSTOMER\"}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"fresh_email\") && data.name === \"Newman Fixture\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login fresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"fresh_email\"), password: pm.environment.get(\"fresh_password\")}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema JWT\", () => pm.expect(Boolean(data && typeof data.token === \"string\" && data.token.split(\".\").length === 3 && data.type === \"Bearer\" && typeof data.name === \"string\")).to.be.true);",
+                      "pm.test(\"Cuenta y rol correctos\", () => pm.expect(Boolean(data && data.account === pm.environment.get(\"fresh_email\") && data.role === \"ROLE_CUSTOMER\")).to.be.true);",
+                      "if (pm.response.code === 200 && data && typeof data.token === \"string\") pm.environment.set(\"token_fresh\", data.token);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Perfil propio",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/profile/{{fresh_email}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"fresh_email\") && data.name === \"Newman Fixture\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Perfil ajeno rechazado",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/profile/{{customer_email}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Perfil sin JWT",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/profile/{{fresh_email}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Actualizar perfil propio",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({email: pm.environment.get(\"fresh_email\"), password: pm.environment.get(\"fresh_password\"), name: \"Newman Updated\", phone: \"5550101\", address: \"Local test\", active: true, role: \"ROLE_CUSTOMER\"}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"fresh_email\") && data.name === \"Newman Updated\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Persistencia perfil",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/profile/{{fresh_email}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"fresh_email\") && data.name === \"Newman Updated\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Actualizar perfil ajeno rechazado",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({email: pm.environment.get(\"customer_email\"), password: pm.environment.get(\"fresh_password\"), name: \"No change\", phone: \"5550101\", address: \"Local test\", active: true, role: \"ROLE_CUSTOMER\"}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "02 Productos",
+          "item": [
+            {
+              "name": "Catalogo publico",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product?page=1&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema de paginación\", () => pm.expect(Boolean(data && Array.isArray(data.content) && Number.isInteger(data.totalElements) && Number.isInteger(data.totalPages) && data.number === 0 && data.size === 3 && data.content.length <= 3)).to.be.true);",
+                      "pm.test(\"Valores de negocio de la página\", () => pm.expect(Boolean(data && data.content.length > 0 && data.content.every(p => typeof p.productId === \"string\" && typeof p.productName === \"string\" && typeof p.productPrice === \"number\" && Number.isInteger(p.productStock)))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Producto precargado B0001",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product/B0001"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === \"B0001\" && data.productName === \"Core Java\" && data.productPrice === 30 && Number.isInteger(data.productStock) && data.categoryType === 0)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Paginacion formato invalido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product?page=abc&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Crear producto sin JWT",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/seller/product/new",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente no puede crear producto",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/new",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Empleado no puede crear producto",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_employee}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/new",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manager crea producto aislado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/new",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.productName === \"Newman Fixture\" && data.productPrice === 10 && Number.isInteger(data.productStock) && data.categoryType === 0 && data.productStock === 20)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Producto duplicado rechazado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/new",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Editar con ID diferente rechazado",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/{{product_id}}/edit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\") + \"-different\", productName: \"Newman Fixture\", productPrice: 10, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Mensaje de negocio\", () => pm.expect(pm.response.text()).to.include(\"Id Not Matched\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Empleado edita producto",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_employee}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/{{product_id}}/edit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), productName: \"Newman Updated\", productPrice: 12.5, productStock: 20, productDescription: \"Fixture Newman\", productIcon: \"\", productStatus: 0, categoryType: 0}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.productName === \"Newman Updated\" && data.productPrice === 12.5 && Number.isInteger(data.productStock) && data.categoryType === 0 && data.productStock === 20)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Producto editado persistido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product/{{product_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.productName === \"Newman Updated\" && data.productPrice === 12.5 && Number.isInteger(data.productStock) && data.categoryType === 0 && data.productStock === 20)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "03 Categorias",
+          "item": [
+            {
+              "name": "Categoria Books",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/category/0?page=1&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Categoria correcta y esquema paginado\", () => pm.expect(Boolean(data && data.category === \"Books\" && data.page && Array.isArray(data.page.content) && data.page.content.length > 0 && data.page.size === 3 && data.page.number === 0 && data.page.content.every(p => p.categoryType === 0))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Categoria Food",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/category/1?page=1&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Categoria correcta y productos relacionados\", () => pm.expect(Boolean(data && data.category === \"Food\" && data.page && Array.isArray(data.page.content) && data.page.content.length > 0 && data.page.content.every(p => p.categoryType === 1))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Tipo de categoria invalido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/category/abc"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Categoria inexistente - regresion 404",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/category/10?page=1&size=3"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"No se exponen detalles internos\", () => {",
+                      "    pm.expect(pm.response.text()).not.to.match(/\"(trace|exception)\"\\s*:|me\\.zhulin\\.shopapi|java\\.lang\\./i);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "04 Carrito",
+          "item": [
+            {
+              "name": "Carrito sin JWT",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Carrito JWT invalido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer invalid-test-token"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manager sin permiso de carrito",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Carrito nuevo vacio",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Carrito nuevo vacío\", () => pm.expect(Boolean(data && Number.isInteger(data.cartId) && Array.isArray(data.products) && data.products.length === 0)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Agregar producto al carrito",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/add",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), quantity: 1}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Resultado booleano true\", () => pm.expect(Boolean(data === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Persistencia de producto agregado",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema de carrito\", () => pm.expect(Boolean(data && Number.isInteger(data.cartId) && Array.isArray(data.products))).to.be.true);",
+                      "pm.test(\"Cantidad de producto correcta\", () => pm.expect(Boolean(data && Array.isArray(data.products) && data.products.some(p => p.productId === pm.environment.get(\"product_id\") && p.count === 1 && p.productPrice === 12.5))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Combinar carrito local",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify([{productId: pm.environment.get(\"product_id\"), productName:\"Newman Updated\", productDescription:\"Fixture Newman\", productIcon:\"\", categoryType:0, productPrice:12.5, productStock:20, count:1}]));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema de carrito\", () => pm.expect(Boolean(data && Number.isInteger(data.cartId) && Array.isArray(data.products))).to.be.true);",
+                      "pm.test(\"Cantidad de producto correcta\", () => pm.expect(Boolean(data && Array.isArray(data.products) && data.products.some(p => p.productId === pm.environment.get(\"product_id\") && p.count === 2 && p.productPrice === 12.5))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Modificar cantidad",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/{{product_id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify(3));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Cantidad y producto actualizados\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.count === 3 && data.productPrice === 12.5)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cantidad persistida",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema de carrito\", () => pm.expect(Boolean(data && Number.isInteger(data.cartId) && Array.isArray(data.products))).to.be.true);",
+                      "pm.test(\"Cantidad de producto correcta\", () => pm.expect(Boolean(data && Array.isArray(data.products) && data.products.some(p => p.productId === pm.environment.get(\"product_id\") && p.count === 3 && p.productPrice === 12.5))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cantidad con formato invalido",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/{{product_id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({quantity: 3}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "05 Pedidos",
+          "item": [
+            {
+              "name": "Cliente solo ve sus pedidos precargados",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_customer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order?page=1&size=10"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema de paginación\", () => pm.expect(Boolean(data && Array.isArray(data.content) && Number.isInteger(data.totalElements) && Number.isInteger(data.totalPages) && data.number === 0 && data.size === 10 && data.content.length <= 10)).to.be.true);",
+                      "pm.test(\"Valores de negocio de la página\", () => pm.expect(Boolean(data && data.content.length > 0 && data.content.every(o => o.buyerEmail === pm.environment.get(\"customer_email\")))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente consulta pedido propio precargado",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_customer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/2147483648"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Pedido propio y estado correcto\", () => pm.expect(Boolean(data && data.orderId === 2147483648 && data.buyerEmail === pm.environment.get(\"customer_email\") && data.orderAmount === 134 && data.orderStatus === 1)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente no consulta pedido ajeno",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_customer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/2147483643"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente no cancela pedido ajeno",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_customer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/cancel/2147483643"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manager consulta pedido de cliente",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/2147483643"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Pedido de otro usuario accesible al manager\", () => pm.expect(Boolean(data && data.orderId === 2147483643 && data.buyerEmail === \"customer2@email.com\")).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Checkout primer pedido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/checkout"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Carrito vacio despues de checkout",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Carrito vacío después de checkout\", () => pm.expect(Boolean(data && Array.isArray(data.products) && data.products.length === 0)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Stock descontado tras checkout",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product/{{product_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.productName === \"Newman Updated\" && data.productPrice === 12.5 && Number.isInteger(data.productStock) && data.categoryType === 0 && data.productStock === 17)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Localizar pedido nuevo",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order?page=1&size=10"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "let order = data && Array.isArray(data.content) && data.content.find(o => o.orderStatus === 0 && o.buyerEmail === pm.environment.get(\"fresh_email\") && Array.isArray(o.products) && o.products.some(p => p.productId === pm.environment.get(\"product_id\")));",
+                      "pm.test(\"Pedido creado y total 37.50\", () => pm.expect(Boolean(order && Number.isSafeInteger(order.orderId) && order.orderAmount === 37.5 && order.products.some(p => p.productId === pm.environment.get(\"product_id\") && p.count === 3))).to.be.true);",
+                      "if (order && Number.isSafeInteger(order.orderId)) pm.environment.set(\"order_cancel\", String(order.orderId));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente no puede finalizar su pedido",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/finish/{{order_cancel}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cliente cancela su pedido",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/cancel/{{order_cancel}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Estado cancelado\", () => pm.expect(Boolean(data && String(data.orderId) === pm.environment.get(\"order_cancel\") && data.orderStatus === 2)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Stock restaurado al cancelar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product/{{product_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Esquema y valores de producto\", () => pm.expect(Boolean(data && data.productId === pm.environment.get(\"product_id\") && data.productName === \"Newman Updated\" && data.productPrice === 12.5 && Number.isInteger(data.productStock) && data.categoryType === 0 && data.productStock === 20)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Agregar producto segundo pedido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/add",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), quantity: 2}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Resultado booleano true\", () => pm.expect(Boolean(data === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Checkout segundo pedido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/checkout"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Localizar segundo pedido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order?page=1&size=10"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "let order = data && Array.isArray(data.content) && data.content.find(o => o.orderStatus === 0 && o.buyerEmail === pm.environment.get(\"fresh_email\") && Array.isArray(o.products) && o.products.some(p => p.productId === pm.environment.get(\"product_id\")));",
+                      "pm.test(\"Segundo pedido nuevo y total 25.00\", () => pm.expect(Boolean(order && Number.isSafeInteger(order.orderId) && String(order.orderId) !== pm.environment.get(\"order_cancel\") && order.orderAmount === 25)).to.be.true);",
+                      "if (order && Number.isSafeInteger(order.orderId)) pm.environment.set(\"order_finish\", String(order.orderId));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Empleado finaliza pedido",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_employee}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/finish/{{order_finish}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Estado finalizado\", () => pm.expect(Boolean(data && String(data.orderId) === pm.environment.get(\"order_finish\") && data.orderStatus === 1)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Estado finalizado persistido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/order/{{order_finish}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Pedido propio finalizado\", () => pm.expect(Boolean(data && String(data.orderId) === pm.environment.get(\"order_finish\") && data.orderStatus === 1 && data.orderAmount === 25)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "06 Limpieza",
+          "item": [
+            {
+              "name": "Agregar producto para prueba de eliminacion",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/add",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{payload}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "",
+                      "pm.variables.set(\"payload\", JSON.stringify({productId: pm.environment.get(\"product_id\"), quantity: 1}));",
+                      "})();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Resultado booleano true\", () => pm.expect(Boolean(data === true)).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Eliminar elemento del carrito",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart/{{product_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verificar eliminacion persistida",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_fresh}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/cart"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                      "pm.test(\"Carrito existe y no contiene producto\", () => pm.expect(Boolean(data && Number.isInteger(data.cartId) && Array.isArray(data.products) && !data.products.some(p => p.productId === pm.environment.get(\"product_id\")))).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Empleado no puede eliminar producto",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_employee}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/{{product_id}}/delete"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Manager elimina producto de prueba",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_manager}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/seller/product/{{product_id}}/delete"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Respuesta sin cuerpo\", () => pm.expect(pm.response.text().length === 0).to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Producto eliminado no recuperable",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{base_url}}/product/{{product_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                      "pm.test(\"Producto eliminado\", () => pm.expect(pm.response.text().trim() === \"\" || pm.response.text().trim() === \"null\").to.be.true);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Seguridad",
+      "item": [
+        {
+          "name": "Registro no debe exponer password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({email: pm.environment.get(\"security_email\"), password: pm.environment.get(\"fresh_password\"), name: \"Newman Security\", phone: \"5550101\", address: \"Local test\", active: true, role: \"ROLE_CUSTOMER\"}));",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                  "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                  "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"security_email\") && data.name === \"Newman Security\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                  "pm.test(\"No se expone password ni hash\", () => pm.expect(Boolean(data && !Object.prototype.hasOwnProperty.call(data, \"password\"))).to.be.true);",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login security",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({username: pm.environment.get(\"security_email\"), password: pm.environment.get(\"fresh_password\")}));",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                  "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                  "pm.test(\"Esquema JWT\", () => pm.expect(Boolean(data && typeof data.token === \"string\" && data.token.split(\".\").length === 3 && data.type === \"Bearer\" && typeof data.name === \"string\")).to.be.true);",
+                  "pm.test(\"Cuenta y rol correctos\", () => pm.expect(Boolean(data && data.account === pm.environment.get(\"security_email\") && data.role === \"ROLE_CUSTOMER\")).to.be.true);",
+                  "if (pm.response.code === 200 && data && typeof data.token === \"string\") pm.environment.set(\"token_security\", data.token);",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil no debe exponer password",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_security}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/profile/{{security_email}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                  "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                  "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"security_email\") && data.name === \"Newman Security\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                  "pm.test(\"No se expone password ni hash\", () => pm.expect(Boolean(data && !Object.prototype.hasOwnProperty.call(data, \"password\"))).to.be.true);",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar perfil no debe exponer password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_security}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({email: pm.environment.get(\"security_email\"), password: pm.environment.get(\"fresh_password\"), name: \"Newman Security Updated\", phone: \"5550101\", address: \"Local test\", active: true, role: \"ROLE_CUSTOMER\"}));",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let data; try { data = pm.response.json(); } catch (e) { data = undefined; }",
+                  "pm.test(\"Cuerpo JSON válido\", () => pm.expect(data !== undefined).to.be.true);",
+                  "pm.test(\"Esquema y datos de usuario\", () => pm.expect(Boolean(data && typeof data.id === \"number\" && data.email === pm.environment.get(\"security_email\") && data.name === \"Newman Security Updated\" && data.role === \"ROLE_CUSTOMER\" && data.active === true)).to.be.true);",
+                  "pm.test(\"No se expone password ni hash\", () => pm.expect(Boolean(data && !Object.prototype.hasOwnProperty.call(data, \"password\"))).to.be.true);",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

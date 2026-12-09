@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${RELEASE_DB_PASSWORD:?Variable requerida}
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: eshop-ci-backend:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      POSTGRES_URL: jdbc:postgresql://db:5432/postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${RELEASE_DB_PASSWORD:?Variable requerida}
+      JWT_SECRET: ${RELEASE_JWT_SECRET:?Variable requerida}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SQL_INIT_MODE: never
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: eshop-ci-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

@@ -1,0 +1,158 @@
+{
+  "zap-api": {
+    "version": "2.17.1",
+    "generated": "Wed, 9 Dec 2026 06:19:45",
+    "alerts": [
+      {
+        "pluginid": "100000",
+        "alertRef": "100000-2",
+        "name": "A Server Error response code was returned by the server",
+        "riskcode": "1",
+        "confidence": "3",
+        "count": "1"
+      },
+      {
+        "pluginid": "90022",
+        "alertRef": "90022",
+        "name": "Application Error Disclosure",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "1"
+      },
+      {
+        "pluginid": "90004",
+        "alertRef": "90004-1",
+        "name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "3"
+      },
+      {
+        "pluginid": "10023",
+        "alertRef": "10023",
+        "name": "Information Disclosure - Debug Error Messages",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "1"
+      },
+      {
+        "pluginid": "100000",
+        "alertRef": "100000-1",
+        "name": "A Client Error response code was returned by the server",
+        "riskcode": "0",
+        "confidence": "3",
+        "count": "17"
+      },
+      {
+        "pluginid": "10111",
+        "alertRef": "10111",
+        "name": "Authentication Request Identified",
+        "riskcode": "0",
+        "confidence": "3",
+        "count": "1"
+      },
+      {
+        "pluginid": "10049",
+        "alertRef": "10049-1",
+        "name": "Non-Storable Content",
+        "riskcode": "0",
+        "confidence": "2",
+        "count": "5"
+      }
+    ]
+  },
+  "zap-frontend": {
+    "version": "2.17.1",
+    "generated": "Wed, 9 Dec 2026 06:20:37",
+    "alerts": [
+      {
+        "pluginid": "20020",
+        "alertRef": "20020-5",
+        "name": "nginx Version with Known Vulnerabilities",
+        "riskcode": "3",
+        "confidence": "2",
+        "count": "1"
+      },
+      {
+        "pluginid": "10038",
+        "alertRef": "10038-1",
+        "name": "Content Security Policy (CSP) Header Not Set",
+        "riskcode": "2",
+        "confidence": "3",
+        "count": "4"
+      },
+      {
+        "pluginid": "10020",
+        "alertRef": "10020-1",
+        "name": "Missing Anti-clickjacking Header",
+        "riskcode": "2",
+        "confidence": "2",
+        "count": "4"
+      },
+      {
+        "pluginid": "90004",
+        "alertRef": "90004-2",
+        "name": "Cross-Origin-Embedder-Policy Header Missing or Invalid",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "3"
+      },
+      {
+        "pluginid": "90004",
+        "alertRef": "90004-3",
+        "name": "Cross-Origin-Opener-Policy Header Missing or Invalid",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "3"
+      },
+      {
+        "pluginid": "90004",
+        "alertRef": "90004-1",
+        "name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "4"
+      },
+      {
+        "pluginid": "10063",
+        "alertRef": "10063-1",
+        "name": "Permissions Policy Header Not Set",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "5"
+      },
+      {
+        "pluginid": "10036",
+        "alertRef": "10036-2",
+        "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+        "riskcode": "1",
+        "confidence": "3",
+        "count": "5"
+      },
+      {
+        "pluginid": "10021",
+        "alertRef": "10021",
+        "name": "X-Content-Type-Options Header Missing",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "5"
+      },
+      {
+        "pluginid": "10109",
+        "alertRef": "10109",
+        "name": "Modern Web Application",
+        "riskcode": "0",
+        "confidence": "2",
+        "count": "4"
+      },
+      {
+        "pluginid": "10049",
+        "alertRef": "10049-3",
+        "name": "Storable and Cacheable Content",
+        "riskcode": "0",
+        "confidence": "2",
+        "count": "5"
+      }
+    ]
+  }
+}
