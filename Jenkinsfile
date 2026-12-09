@@ -53,6 +53,7 @@ pipeline {
         }
         stage('5. Construccion de Imagenes Docker') {
             steps {
+                bat 'docker info'
                 bat 'docker compose -p eshop-ci build'
             }
         }
@@ -104,7 +105,51 @@ pipeline {
                 }
             }
         }
-        stage('8. Pruebas Funcionales Selenium') {
+        stage('8. Pruebas Automatizadas API Newman') {
+            environment {
+                ESHOP_BASE_URL = 'http://localhost:8080/api'
+            }
+
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    dir('api-tests') {
+                        bat 'npm.cmd ci'
+
+                        withCredentials([
+                            string(
+                                credentialsId: 'eshop-customer-test-password',
+                                variable: 'ESHOP_CUSTOMER_PASSWORD'
+                            ),
+                            string(
+                                credentialsId: 'eshop-manager-test-password',
+                                variable: 'ESHOP_MANAGER_PASSWORD'
+                            ),
+                            string(
+                                credentialsId: 'eshop-employee-test-password',
+                                variable: 'ESHOP_EMPLOYEE_PASSWORD'
+                            )
+                        ]) {
+                            bat 'npm.cmd test'
+                        }
+                    }
+                }
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'api-tests/reports/all.html',
+                        allowEmptyArchive: true
+                    )
+
+                    junit(
+                        testResults: 'api-tests/reports/all.xml',
+                        allowEmptyResults: false
+                    )
+                }
+            }
+        }
+        stage('9. Pruebas Funcionales Selenium') {
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
                     dir('backend') {
@@ -113,7 +158,7 @@ pipeline {
                 }
             }
         }
-        stage('9. Pruebas de Rendimiento JMeter') {
+        stage('10. Pruebas de Rendimiento JMeter') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     powershell '''
@@ -180,7 +225,7 @@ pipeline {
                 }
             }
         }
-        stage('10. Publicacion de Artefactos') {
+        stage('11. Publicacion de Artefactos') {
                 steps {
                     archiveArtifacts(
                         artifacts: 'backend/target/*.jar',
@@ -197,10 +242,21 @@ pipeline {
                 allowEmptyResults: true
             )
 
+            junit(
+                testResults: 'functional-tests/target/surefire-reports/TEST-*.xml',
+                allowEmptyResults: true
+            )
+
             archiveArtifacts(
                 artifacts: 'backend/target/site/jacoco/**/*',
                 allowEmptyArchive: true
             )
+
+            archiveArtifacts(
+                artifacts: 'functional-tests/target/surefire-reports/**/*',
+                allowEmptyArchive: true
+            )
+
             archiveArtifacts(
                 artifacts: "performance-tests/target/build-${env.BUILD_NUMBER}/**/*",
                 allowEmptyArchive: true
