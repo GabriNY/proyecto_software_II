@@ -225,14 +225,47 @@ pipeline {
                 }
             }
         }
-        stage('11. Publicacion de Artefactos') {
-                steps {
+        stage('11. Pruebas de Seguridad OWASP ZAP') {
+            environment {
+                ESHOP_ZAP_IMAGE = 'ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c'
+            }
+
+            steps {
+                timeout(time: 20, unit: 'MINUTES') {
+                    script {
+                        int rc = bat(
+                            returnStatus: true,
+                            script: 'node security-tests/run-zap.js --authorized-local'
+                        )
+
+                        if (rc == 2) {
+                            unstable('OWASP ZAP: advertencias pendientes')
+                        } else if (rc != 0) {
+                            error("OWASP ZAP: codigo ${rc}")
+                        } else {
+                            echo 'Analisis OWASP ZAP aprobado'
+                        }
+                    }
+                }
+            }
+
+            post {
+                always {
                     archiveArtifacts(
-                        artifacts: 'backend/target/*.jar',
-                        fingerprint: true
+                        artifacts: 'security-tests/reports/summary.html,security-tests/reports/summary.json',
+                        allowEmptyArchive: true
                     )
                 }
             }
+        }
+        stage('12. Publicacion de Artefactos') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'backend/target/*.jar',
+                    fingerprint: true
+                )
+            }
+        }
     }
 
     post {
