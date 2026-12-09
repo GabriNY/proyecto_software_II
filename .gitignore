@@ -17,7 +17,7 @@ performance-tests/usuarios-carga.csv
 # Archivos de resultados sin revisar
 performance-tests/*.jtl
 performance-tests/*.csv
-
+/performance-tests/target/
 # IDE
 .idea/
 *.iml

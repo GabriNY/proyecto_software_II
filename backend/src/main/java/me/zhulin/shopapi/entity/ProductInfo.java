@@ -1,5 +1,5 @@
 package me.zhulin.shopapi.entity;
-
+import jakarta.persistence.Column;
 import lombok.Data;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
@@ -54,6 +54,7 @@ public class ProductInfo implements Serializable {
     private Integer categoryType;
 
     @CreationTimestamp
+    @Column(updatable = false)
     private Date createTime;
     @UpdateTimestamp
     private Date updateTime;

@@ -1,11 +1,18 @@
-
 pipeline {
     agent any
+
     tools {
         jdk 'JDK21'
     }
+
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
     options {
         skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timestamps()
     }
 
     stages {
@@ -18,24 +25,186 @@ pipeline {
         stage('2. Construccion Automatica') {
             steps {
                 dir('backend') {
-                    bat 'mvnw.cmd clean compile'
+                    bat 'mvnw.cmd -B clean compile'
                 }
             }
         }
 
-        stage('3. Pruebas Automatizadas') {
+        stage('3. Pruebas Unitarias y Cobertura') {
             steps {
                 dir('backend') {
-                    bat 'mvnw.cmd test'
+                    bat 'mvnw.cmd -B verify'
                 }
             }
         }
+
+        stage('4. Analisis Estatico SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        bat '''
+                            mvnw.cmd -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar ^
+                            -Dsonar.projectKey=proyecto_software_ii ^
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                        '''
+                    }
+                }
+            }
+        }
+        stage('5. Construccion de Imagenes Docker') {
+            steps {
+                bat 'docker compose -p eshop-ci build'
+            }
+        }
+        stage('6. Entorno de Pruebas Docker') {
+            steps {
+                bat 'docker compose -p eshop-ci up -d --no-build'
+                bat 'docker compose -p eshop-ci ps'
+            }
+        }
+        stage('7. Verificacion de Disponibilidad') {
+            steps {
+                timeout(time: 3, unit: 'MINUTES') {
+                    powershell '''
+                        $urls = @(
+                            "http://localhost:8080/api/product?page=1&size=3",
+                            "http://localhost/api/product?page=1&size=3"
+                        )
+
+                        foreach ($url in $urls) {
+                            $disponible = $false
+
+                            for ($i = 1; $i -le 30; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest `
+                                        -Uri $url `
+                                        -UseBasicParsing `
+                                        -TimeoutSec 5
+
+                                    if ($response.StatusCode -eq 200) {
+                                        Write-Host "Disponible: $url"
+                                        $disponible = $true
+                                        break
+                                    }
+                                }
+                                catch {
+                                    Write-Host "Intento $i - Aplicacion no disponible"
+                                }
+
+                                Start-Sleep -Seconds 3
+                            }
+
+                            if (-not $disponible) {
+                                throw "No se pudo acceder a $url"
+                            }
+                        }
+
+                        Write-Host "Entorno de pruebas disponible correctamente"
+                    '''
+                }
+            }
+        }
+        stage('8. Pruebas Funcionales Selenium') {
+            steps {
+                timeout(time: 15, unit: 'MINUTES') {
+                    dir('backend') {
+                        bat 'mvnw.cmd -B -f ../functional-tests/pom.xml -Dheadless=true clean test'
+                    }
+                }
+            }
+        }
+        stage('9. Pruebas de Rendimiento JMeter') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    powershell '''
+                        $salida = "performance-tests/target/build-$env:BUILD_NUMBER"
+
+                        New-Item -ItemType Directory -Force -Path $salida |
+                            Out-Null
+
+                        & "$env:JMETER_HOME/bin/jmeter.bat" `
+                            -n `
+                            -t "performance-tests/carrito-escritura.jmx" `
+                            -l "$salida/resultados.jtl" `
+                            -j "$salida/jmeter.log" `
+                            -e `
+                            -o "$salida/html"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Error durante la ejecucion de JMeter"
+                        }
+
+                        $resultados = @(
+                            Import-Csv "$salida/resultados.jtl"
+                        )
+
+                        if ($resultados.Count -eq 0) {
+                            throw "JMeter no genero muestras"
+                        }
+
+                        $errores = @(
+                            $resultados |
+                            Where-Object { $_.success -ne "true" }
+                        )
+
+                        $total = $resultados.Count
+                        $fallidas = $errores.Count
+                        $exitosas = $total - $fallidas
+
+                        $porcentaje = [Math]::Round(
+                            100.0 * $fallidas / $total, 2
+                        )
+
+                        $promedio = (
+                            $resultados |
+                            Measure-Object -Property elapsed -Average
+                        ).Average
+
+                        Write-Host "===== RESULTADOS JMETER ====="
+                        Write-Host "Total de muestras: $total"
+                        Write-Host "Muestras exitosas: $exitosas"
+                        Write-Host "Muestras fallidas: $fallidas"
+                        Write-Host "Porcentaje de error: $porcentaje %"
+                        Write-Host "Tiempo promedio: $promedio ms"
+
+                        if ($fallidas -gt 0) {
+                            $errores |
+                                Select-Object label, responseCode, failureMessage |
+                                Format-Table
+
+                            throw "Se detectaron errores en las pruebas de rendimiento"
+                        }
+
+                        Write-Host "Pruebas de rendimiento aprobadas"
+                    '''
+                }
+            }
+        }
+        stage('10. Publicacion de Artefactos') {
+                steps {
+                    archiveArtifacts(
+                        artifacts: 'backend/target/*.jar',
+                        fingerprint: true
+                    )
+                }
+            }
     }
 
     post {
         always {
-            junit allowEmptyResults: true,
-                  testResults: 'backend/target/surefire-reports/TEST-*.xml'
+            junit(
+                testResults: 'backend/target/surefire-reports/TEST-*.xml',
+                allowEmptyResults: true
+            )
+
+            archiveArtifacts(
+                artifacts: 'backend/target/site/jacoco/**/*',
+                allowEmptyArchive: true
+            )
+            archiveArtifacts(
+                artifacts: "performance-tests/target/build-${env.BUILD_NUMBER}/**/*",
+                allowEmptyArchive: true
+            )
         }
 
         success {
@@ -44,6 +213,16 @@ pipeline {
 
         failure {
             echo 'El pipeline ha fallado.'
+
+            bat(
+                script: 'docker compose -p eshop-ci ps',
+                returnStatus: true
+            )
+
+            bat(
+                script: 'docker compose -p eshop-ci logs --tail=80',
+                returnStatus: true
+            )
         }
     }
 }
