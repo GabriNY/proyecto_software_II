@@ -101,3 +101,54 @@ Evidencias: `evidencias/01-api-before-fix.png`, `02-frontend-before-fix.png`, `b
 - https://www.zaproxy.org/docs/docker/baseline-scan/
 - https://www.zaproxy.org/docs/desktop/start/features/authentication/
 - https://nginx.org/en/security_advisories.html
+
+## Corrección de seguridad del frontend — Issue #72
+
+A partir de las alertas detectadas por OWASP ZAP se actualizó Nginx y se reforzó la configuración de las cabeceras HTTP del frontend.
+
+### Cambios realizados
+
+- Actualización de la imagen Docker de Nginx.
+- Configuración de Content Security Policy (CSP).
+- Protección contra clickjacking mediante X-Frame-Options y frame-ancestors.
+- Incorporación de X-Content-Type-Options, Referrer-Policy y Permissions-Policy.
+- Configuración de Cross-Origin-Opener-Policy y Cross-Origin-Resource-Policy.
+- Desactivación de la divulgación de la versión de Nginx.
+- Adaptación de la optimización de Angular para mantener compatibilidad con la CSP.
+
+### Resultados de OWASP ZAP 2.17.1
+
+| Riesgo | Inicial | Nginx actualizado | Cabeceras configuradas |
+|---|---:|---:|---:|
+| Alto | 1 | 0 | 0 |
+| Medio | 2 | 2 | 2 |
+| Bajo | 6 | 6 | 1 |
+| Informativo | 2 | 2 | 2 |
+| Total | 11 | 10 | 5 |
+
+Se obtuvo una reducción neta del 54.55 % en las categorías de alertas del frontend y dejó de detectarse la alerta de riesgo alto.
+
+La desaparición de la alerta relacionada con la versión de Nginx se verificó antes de desactivar la divulgación de su versión.
+
+### Riesgos residuales
+
+- CSP: Wildcard Directive: pendiente de revisar y restringir los orígenes de imágenes externas sin afectar el catálogo.
+- CSP: style-src unsafe-inline: permitido temporalmente para mantener la compatibilidad con los estilos dinámicos de Angular. Como mejora futura se propone evaluar nonces por respuesta.
+- Cross-Origin-Embedder-Policy: pendiente de implementación debido a posibles incompatibilidades con recursos externos.
+- Modern Web Application: alerta informativa.
+- Storable and Cacheable Content: alerta informativa relacionada con recursos almacenables en caché.
+
+Las alertas permanecen visibles en los reportes. No se han desactivado reglas de OWASP ZAP para ocultar resultados.
+
+### Resultado de la política de seguridad
+
+El código global pasó de 1 (alertas bloqueantes) a 2 (advertencias pendientes).
+
+El análisis posterior a la corrección incluyó el frontend y la API sin autenticación. El análisis autenticado deberá repetirse durante la validación final.
+
+### Evidencias
+
+- [Reporte posterior a la corrección](evidencias/04-zap-after-frontend-fix.html)
+- [Resumen JSON](evidencias/04-zap-after-frontend-fix.json)
+- [Actualización de Nginx](evidencias/04-nginx-upgraded.png)
+- [Refuerzo de cabeceras](evidencias/05-frontend-hardened.png)

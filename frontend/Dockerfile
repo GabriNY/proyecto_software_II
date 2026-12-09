@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # ---------- Etapa 2: runtime ----------
-FROM nginx:1.27-alpine
+FROM nginx:1.30.8-alpine
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 RUN rm -rf /usr/share/nginx/html/*
 # El builder "application" de Angular publica en dist/<proyecto>/browser
