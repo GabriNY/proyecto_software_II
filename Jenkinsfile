@@ -38,7 +38,21 @@ pipeline {
             }
         }
 
-        stage('4. Publicacion de Artefactos') {
+        stage('4. Analisis Estatico SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        bat '''
+                            mvnw.cmd -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar ^
+                            -Dsonar.projectKey=proyecto_software_ii ^
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('5. Publicacion de Artefactos') {
             steps {
                 archiveArtifacts(
                     artifacts: 'backend/target/*.jar',
