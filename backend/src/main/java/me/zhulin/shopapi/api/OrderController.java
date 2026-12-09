@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
@@ -35,11 +34,9 @@ public class OrderController {
     @Operation(summary = "Listar pedidos",
             description = "Requiere JWT. El cliente solo recibe sus pedidos; los demás usuarios autenticados reciben la lista general. Las páginas comienzan en 1.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Página de pedidos", useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "400", description = "Parámetro de consulta con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+     @ApiResponse(responseCode = "200", description = "Página de pedidos", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Parámetro de consulta con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+    @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @GetMapping("/order")
     public Page<OrderMain> orderList(@Parameter(description = "Número de página, comenzando en 1.") @RequestParam(value = "page", defaultValue = "1") Integer page,
                                      @Parameter(description = "Cantidad de elementos por página; valor por defecto: 10.") @RequestParam(value = "size", defaultValue = "10") Integer size,
@@ -54,11 +51,9 @@ public class OrderController {
     @Operation(summary = "Cancelar pedido",
             description = "Requiere JWT. Un cliente solo puede cancelar sus propios pedidos.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Pedido cancelado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class))),
-            @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o cliente que no es propietario", content = @Content)
-    })
+    @ApiResponse(responseCode = "200", description = "Pedido cancelado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class)))
+    @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+     @ApiResponse(responseCode = "401", description = "Autenticación requerida o cliente que no es propietario", content = @Content)
     @PatchMapping("/order/cancel/{id}")
     public ResponseEntity<OrderMain> cancel(@Parameter(description = "Identificador del pedido.") @PathVariable("id") Long orderId, @Parameter(hidden = true) Authentication authentication) {
         OrderMain orderMain = orderService.findOne(orderId);
@@ -71,12 +66,10 @@ public class OrderController {
     @Operation(summary = "Finalizar pedido",
             description = "Requiere rol EMPLOYEE o MANAGER. El controlador también rechaza el rol CUSTOMER.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Pedido finalizado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class))),
-            @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazo explícito del controlador", content = @Content),
-            @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+    @ApiResponse(responseCode = "200", description = "Pedido finalizado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class)))
+    @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+    @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazo explícito del controlador", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @PatchMapping("/order/finish/{id}")
     public ResponseEntity<OrderMain> finish(@Parameter(description = "Identificador del pedido.") @PathVariable("id") Long orderId, @Parameter(hidden = true) Authentication authentication) {
         if (esCliente(authentication)) {
@@ -88,11 +81,9 @@ public class OrderController {
     @Operation(summary = "Consultar pedido",
             description = "Requiere JWT. Un cliente solo puede consultar sus propios pedidos.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Pedido solicitado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class))),
-            @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o cliente que no es propietario", content = @Content)
-    })
+    @ApiResponse(responseCode = "200", description = "Pedido solicitado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderMain.class)))
+    @ApiResponse(responseCode = "400", description = "Identificador con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+    @ApiResponse(responseCode = "401", description = "Autenticación requerida o cliente que no es propietario", content = @Content)
     @GetMapping("/order/{id}")
     public ResponseEntity<OrderMain> show(@Parameter(description = "Identificador del pedido.") @PathVariable("id") Long orderId, @Parameter(hidden = true) Authentication authentication) {
         OrderMain orderMain = orderService.findOne(orderId);
