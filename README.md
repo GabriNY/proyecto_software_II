@@ -36,11 +36,11 @@ E-Shop es una aplicación web de comercio electrónico (SPA en Angular + API RES
 
 ## 1. Equipo de trabajo
 
-**Nombre del equipo:** ⏳ *[completar]*
+**Nombre del equipo:** Noditos
 
 | Integrante | GitHub | Responsabilidad en el proyecto final | Módulo evolucionado |
 |---|---|---|---|
-| Rodrigo André ⏳ *[apellidos]* | [@RodrigoAndre1321](https://github.com/RodrigoAndre1321) | Jenkins y CI/CD, Docker, SonarQube, integración de Selenium, Newman, JMeter y ZAP en el pipeline, despliegue final | Carrito (`cart`) |
+| Rodrigo André Ccallo Apaza | [@RodrigoAndre1321](https://github.com/RodrigoAndre1321) | Jenkins y CI/CD, Docker, SonarQube, integración de Selenium, Newman, JMeter y ZAP en el pipeline, despliegue final | Carrito (`cart`) |
 | Gabriel Noguera Yauri | [@GabriNY](https://github.com/GabriNY) | Swagger/OpenAPI, pruebas automatizadas de API (Postman/Newman), análisis OWASP ZAP y correcciones de seguridad | Productos y catálogo (`product`, `category`) |
 | Mathias Hector Ayllon Pareja | [@Mathortas](https://github.com/Mathortas) | README, arquitectura, diagramas UML, evidencias, revisión del GitHub Project, release y presentación | Pedidos (`order`) |
 
