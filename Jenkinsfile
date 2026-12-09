@@ -51,15 +51,67 @@ pipeline {
                 }
             }
         }
-
-        stage('5. Publicacion de Artefactos') {
+        stage('5. Construccion de Imagenes Docker') {
             steps {
-                archiveArtifacts(
-                    artifacts: 'backend/target/*.jar',
-                    fingerprint: true
-                )
+                bat 'docker compose -p eshop-ci build'
             }
         }
+        stage('6. Entorno de Pruebas Docker') {
+            steps {
+                bat 'docker compose -p eshop-ci up -d --no-build'
+                bat 'docker compose -p eshop-ci ps'
+            }
+        }
+        stage('7. Verificacion de Disponibilidad') {
+            steps {
+                timeout(time: 3, unit: 'MINUTES') {
+                    powershell '''
+                        $urls = @(
+                            "http://localhost:8080/api/product?page=1&size=3",
+                            "http://localhost/api/product?page=1&size=3"
+                        )
+
+                        foreach ($url in $urls) {
+                            $disponible = $false
+
+                            for ($i = 1; $i -le 30; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest `
+                                        -Uri $url `
+                                        -UseBasicParsing `
+                                        -TimeoutSec 5
+
+                                    if ($response.StatusCode -eq 200) {
+                                        Write-Host "Disponible: $url"
+                                        $disponible = $true
+                                        break
+                                    }
+                                }
+                                catch {
+                                    Write-Host "Intento $i - Aplicacion no disponible"
+                                }
+
+                                Start-Sleep -Seconds 3
+                            }
+
+                            if (-not $disponible) {
+                                throw "No se pudo acceder a $url"
+                            }
+                        }
+
+                        Write-Host "Entorno de pruebas disponible correctamente"
+                    '''
+                }
+            }
+        }
+        stage('8. Publicacion de Artefactos') {
+                steps {
+                    archiveArtifacts(
+                        artifacts: 'backend/target/*.jar',
+                        fingerprint: true
+                    )
+                }
+            }
     }
 
     post {
@@ -81,6 +133,16 @@ pipeline {
 
         failure {
             echo 'El pipeline ha fallado.'
+
+            bat(
+                script: 'docker compose -p eshop-ci ps',
+                returnStatus: true
+            )
+
+            bat(
+                script: 'docker compose -p eshop-ci logs --tail=80',
+                returnStatus: true
+            )
         }
     }
 }
