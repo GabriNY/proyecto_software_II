@@ -1,0 +1,6 @@
+reports/
+.env
+.env.*
+*.local.json
+*.session*
+*.log
