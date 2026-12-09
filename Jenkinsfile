@@ -61,6 +61,7 @@ pipeline {
         }
         stage('6. Entorno de Pruebas Docker') {
             steps {
+                bat 'docker compose -p eshop-ci down --remove-orphans'
                 bat 'docker compose -p eshop-ci up -d --no-build'
                 bat 'docker compose -p eshop-ci ps'
             }
@@ -241,10 +242,14 @@ pipeline {
                     bat 'docker image inspect %ESHOP_ZAP_IMAGE%'
 
                     script {
+                        env.PRE_ZAP_RESULT = currentBuild.currentResult
+
                         int rc = bat(
                             returnStatus: true,
                             script: 'node security-tests/run-zap.js --authorized-local'
                         )
+
+                        env.ZAP_EXIT_CODE = rc.toString()
 
                         echo "Codigo de salida OWASP ZAP: ${rc}"
 
@@ -276,6 +281,129 @@ pipeline {
                     artifacts: 'backend/target/*.jar',
                     fingerprint: true
                 )
+            }
+        }
+        stage('13. Despliegue Final Docker') {
+            steps {
+                script {
+                    if (env.PRE_ZAP_RESULT != 'SUCCESS') {
+                        error('Existen validaciones anteriores no aprobadas.')
+                    }
+
+                    if (env.ZAP_EXIT_CODE == '2') {
+                        timeout(time: 10, unit: 'MINUTES') {
+                            input(
+                                message: 'ZAP detecto advertencias. Revisar reportes y autorizar despliegue academico.',
+                                ok: 'Autorizar despliegue'
+                            )
+                        }
+                    } else if (env.ZAP_EXIT_CODE != '0') {
+                        error('Resultado de seguridad no permitido.')
+                    }
+                }
+
+                withCredentials([
+                    string(
+                        credentialsId: 'eshop-release-db-password',
+                        variable: 'RELEASE_DB_PASSWORD'
+                    ),
+                    string(
+                        credentialsId: 'eshop-release-jwt-secret',
+                        variable: 'RELEASE_JWT_SECRET'
+                    )
+                ]) {
+                    bat 'docker compose -p eshop-release -f docker-compose.release.yml up -d --no-build --pull never'
+
+                    timeout(time: 3, unit: 'MINUTES') {
+                        powershell '''
+                            $url = "http://localhost:8083/api/product?page=1&size=3"
+                            $disponible = $false
+
+                            for ($i = 1; $i -le 30; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest `
+                                        -Uri $url `
+                                        -UseBasicParsing `
+                                        -TimeoutSec 5
+
+                                    if ($response.StatusCode -eq 200) {
+                                        $disponible = $true
+                                        break
+                                    }
+                                } catch {
+                                    Write-Host "Esperando backend: intento $i"
+                                }
+
+                                Start-Sleep -Seconds 3
+                            }
+
+                            if (-not $disponible) {
+                                throw "Backend de despliegue no disponible"
+                            }
+                        '''
+                    }
+
+                    bat '''
+                        docker compose -p eshop-release -f docker-compose.release.yml cp backend/src/main/resources/import.sql db:/tmp/import.sql
+                    '''
+
+                    bat '''
+                        docker compose -p eshop-release -f docker-compose.release.yml cp deployment/initialize-release.sql db:/tmp/initialize-release.sql
+                    '''
+
+                    bat '''
+                        docker compose -p eshop-release -f docker-compose.release.yml exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/initialize-release.sql
+                    '''
+
+                    bat 'docker compose -p eshop-release -f docker-compose.release.yml ps'
+                }
+
+                echo 'Despliegue final realizado correctamente.'
+            }
+        }
+        stage('14. Verificacion del Despliegue Final') {
+            steps {
+                timeout(time: 3, unit: 'MINUTES') {
+                    powershell '''
+                        $urls = @(
+                            "http://localhost:8083/api/product?page=1&size=3",
+                            "http://localhost:8082/api/product?page=1&size=3",
+                            "http://localhost:8082/"
+                        )
+
+                        foreach ($url in $urls) {
+                            $disponible = $false
+
+                            for ($i = 1; $i -le 30; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest `
+                                        -Uri $url `
+                                        -UseBasicParsing `
+                                        -TimeoutSec 5
+
+                                    if ($response.StatusCode -eq 200) {
+                                        Write-Host "Disponible: $url"
+                                        $disponible = $true
+                                        break
+                                    }
+                                } catch {
+                                    Write-Host "Intento $i - Esperando servicio"
+                                }
+
+                                Start-Sleep -Seconds 3
+                            }
+
+                            if (-not $disponible) {
+                                throw "No se pudo acceder a $url"
+                            }
+                        }
+
+                        Write-Host "DESPLIEGUE FINAL VERIFICADO"
+                    '''
+                }
+
+                echo 'Frontend: http://localhost:8082'
+                echo 'Backend: http://localhost:8083/api'
             }
         }
     }
