@@ -13,7 +13,7 @@ frontend/.angular/
 frontend/out-tsc/
 # Credenciales de pruebas de rendimiento
 performance-tests/usuarios-carga.csv
-
+jmeter.log
 # Archivos de resultados sin revisar
 performance-tests/*.jtl
 performance-tests/*.csv

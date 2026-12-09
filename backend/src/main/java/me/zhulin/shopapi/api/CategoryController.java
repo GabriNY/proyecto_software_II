@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import me.zhulin.shopapi.entity.ProductCategory;
@@ -37,18 +36,9 @@ public class CategoryController {
 
     @Operation(summary = "Consultar categoría",
             description = "Devuelve el nombre de la categoría y una página de sus productos. La numeración comienza en 1.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200",
-                description = "Categoría y página de productos",
-                content = @Content(mediaType = "application/json",
-                        schema = @Schema(implementation = CategoryPage.class))),
-        @ApiResponse(responseCode = "400",
-                description = "Parámetro de ruta o consulta con formato no válido",
-                content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-        @ApiResponse(responseCode = "404",
-                description = "La categoría solicitada no existe",
-                content = @Content(schema = @Schema(description = "Respuesta de categoría no encontrada")))
-    })
+   @ApiResponse(responseCode = "200",description = "Categoría y página de productos",content = @Content(mediaType = "application/json", schema = @Schema(implementation = CategoryPage.class)))
+   @ApiResponse(responseCode = "400", description = "Parámetro de ruta o consulta con formato no válido",content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+   @ApiResponse(responseCode = "404",description = "La categoría solicitada no existe",content = @Content(schema = @Schema(description = "Respuesta de categoría no encontrada")))
     @GetMapping("/category/{type}")
     public CategoryPage showOne(
             @Parameter(description = "Tipo numérico de la categoría.") @PathVariable("type") Integer categoryType,

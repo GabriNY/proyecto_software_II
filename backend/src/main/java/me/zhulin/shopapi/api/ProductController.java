@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
@@ -32,10 +31,8 @@ public class ProductController {
 
     @Operation(summary = "Listar productos",
             description = "Devuelve una página de productos. La numeración de páginas comienza en 1.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Página de productos", useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "400", description = "Parámetro de consulta con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+    @ApiResponse(responseCode = "200", description = "Página de productos", useReturnTypeSchema = true)
+     @ApiResponse(responseCode = "400", description = "Parámetro de consulta con formato no válido", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @GetMapping("/product")
     public Page<ProductInfo> findAll(
             @Parameter(description = "Número de página, comenzando en 1.") @RequestParam(value = "page", defaultValue = "1") Integer page,
@@ -46,9 +43,7 @@ public class ProductController {
 
     @Operation(summary = "Consultar producto",
             description = "Busca un producto por su identificador.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Resultado de la consulta del producto", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class)))
-    })
+    @ApiResponse(responseCode = "200", description = "Resultado de la consulta del producto", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class)))
     @GetMapping("/product/{productId}")
     public ProductInfo showOne(@Parameter(description = "Identificador del producto.") @PathVariable("productId") String productId) {
         return productService.findOne(productId);
@@ -57,12 +52,10 @@ public class ProductController {
     @Operation(summary = "Crear producto",
             description = "Requiere rol MANAGER. Valida el producto y comprueba que su identificador no esté registrado.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Producto guardado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class))),
-            @ApiResponse(responseCode = "400", description = "Validación incorrecta o identificador duplicado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Resultado de validación BindingResult"))),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+    @ApiResponse(responseCode = "200", description = "Producto guardado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class)))
+    @ApiResponse(responseCode = "400", description = "Validación incorrecta o identificador duplicado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Resultado de validación BindingResult")))
+     @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+     @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @PostMapping("/seller/product/new")
     public ResponseEntity<Object> create(
     @Valid
@@ -95,15 +88,13 @@ public class ProductController {
     @Operation(summary = "Editar producto",
             description = "Requiere rol EMPLOYEE o MANAGER. El identificador de la URL debe coincidir con el del cuerpo.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Producto actualizado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class))),
-            @ApiResponse(responseCode = "400", description = "Validación incorrecta o identificadores diferentes", content = {
+    @ApiResponse(responseCode = "200", description = "Producto actualizado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductInfo.class)))
+    @ApiResponse(responseCode = "400", description = "Validación incorrecta o identificadores diferentes", content = {
                     @Content(mediaType = "application/json", schema = @Schema(description = "Resultado de validación BindingResult o mensaje de error")),
                     @Content(mediaType = "text/plain", schema = @Schema(type = "string", example = "Id Not Matched"))
-            }),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+            })
+    @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+    @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @PutMapping("/seller/product/{id}/edit")
     public ResponseEntity<Object> edit(
     @Parameter(description = "Identificador del producto.")
@@ -135,11 +126,9 @@ public class ProductController {
     @Operation(summary = "Eliminar producto",
             description = "Requiere rol MANAGER. Solicita la eliminación del producto indicado.")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Operación completada sin cuerpo de respuesta", content = @Content),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores"))),
-            @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
-    })
+    @ApiResponse(responseCode = "200", description = "Operación completada sin cuerpo de respuesta", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Autenticación requerida o rechazada", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
+    @ApiResponse(responseCode = "403", description = "Rol insuficiente", content = @Content(schema = @Schema(description = "El formato depende del manejador de errores")))
     @DeleteMapping("/seller/product/{id}/delete")
     public ResponseEntity<Void> delete(
             @Parameter(description = "Identificador del producto.") @PathVariable("id") String productId) {
