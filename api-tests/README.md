@@ -148,3 +148,32 @@ Las verificaciones Newman se mantuvieron sin modificaciones, demostrando que la 
 - [Reporte de seguridad antes de la corrección](evidencias/02-security-before-fix.html)
 - [Reporte de seguridad después de la corrección](evidencias/03-security-after-fix.html)
 - [Reporte funcional después de la corrección](evidencias/04-functional-after-fix.html)
+
+## Prueba de regresión de categorías — Issue #73
+
+Durante el análisis de seguridad con OWASP ZAP se detectó que consultar una categoría inexistente provocaba una respuesta HTTP 500.
+
+Se corrigió el controlador para devolver HTTP 404 y se incorporó una solicitud de regresión en la colección Postman.
+
+La nueva solicitud verifica:
+
+- Código HTTP 404.
+- Ausencia de trazas y determinados detalles internos.
+- Tiempo de respuesta inferior al umbral configurable de 2000 ms.
+
+### Resultados actualizados
+
+| Suite | Solicitudes | Verificaciones | Fallos |
+|---|---:|---:|---:|
+| Funcional | 60 | 215 | 0 |
+| Seguridad | 4 | 20 | 0 |
+| Total | 64 | 235 | 0 |
+
+Las 235 verificaciones se ejecutaron satisfactoriamente contra el backend real.
+
+Adicionalmente, las 127 pruebas Java finalizaron sin fallos, errores ni pruebas omitidas.
+
+### Evidencias
+
+- [Reporte funcional posterior a la corrección](evidencias/05-functional-after-category-fix.html)
+- [Reporte de regresión de seguridad](evidencias/06-security-regression.html)
