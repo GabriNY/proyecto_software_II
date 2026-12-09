@@ -26,6 +26,7 @@ For Heroku application repo cloning, please check [Angular7-SpringBoot-hybrid-pr
 - [Cuentas de ejemplo](#cuentas-de-ejemplo)
 - [Comandos de construccion](#comandos-de-construccion)
 - [Documentación de APIs REST](#documentación-de-apis-rest)
+- [Pruebas automatizadas de API](#pruebas-automatizadas-de-api)
 
 ## Screenshot
 ![](https://raw.githubusercontent.com/zhulinn/blog/hexo/source/uploads/post_pics/spring-angular/cart.png)
@@ -155,3 +156,7 @@ Las operaciones privadas se pueden probar desde Swagger con un JWT obtenido medi
 En la validación local de esta implementación se ejecutaron 124 pruebas del backend sin fallos ni errores; se comprobó el acceso público al catálogo y el acceso al carrito con y sin autenticación. Las pruebas HTTP exhaustivas e integración con Jenkins se gestionan por separado.
 
 Trazabilidad: [Issue #62](https://github.com/GabriNY/proyecto_software_II/issues/62).
+
+## Pruebas automatizadas de API
+
+La colección Postman se ejecuta con Newman 6.2.1 contra la API local de pruebas. Incluye comprobaciones de estado HTTP, tiempo, estructura, reglas de negocio y seguridad. Consultar [instrucciones y configuración de Jenkins](api-tests/README.md).
