@@ -22,53 +22,77 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 @ExtendWith(MockitoExtension.class)
 class CategoryControllerTest {
 
-    @Mock
-    private CategoryService categoryService;
+        @Mock
+        private CategoryService categoryService;
 
-    @Mock
-    private ProductService productService;
+        @Mock
+        private ProductService productService;
 
-    private CategoryController categoryController;
+        private CategoryController categoryController;
 
-    @BeforeEach
-    void setUp() {
-        categoryController = new CategoryController(
-                categoryService, productService);
-    }
+        @BeforeEach
+        void setUp() {
+                categoryController = new CategoryController(
+                        categoryService, productService);
+        }
 
-    @Test
-    void showOneDevuelveNombreYProductosDeLaCategoria() {
-        ProductCategory books = new ProductCategory();
-        books.setCategoryType(0);
-        books.setCategoryName("Books");
+        @Test
+        void showOneDevuelveNombreYProductosDeLaCategoria() {
+                ProductCategory books = new ProductCategory();
+                books.setCategoryType(0);
+                books.setCategoryName("Books");
 
-        Page<ProductInfo> pagina =
-                new PageImpl<>(List.of(new ProductInfo()));
+                Page<ProductInfo> pagina =
+                        new PageImpl<>(List.of(new ProductInfo()));
 
-        when(categoryService.findByCategoryType(0))
-                .thenReturn(books);
+                when(categoryService.findByCategoryType(0))
+                        .thenReturn(books);
 
-        when(productService.findAllInCategory(
-                0, PageRequest.of(0, 3)))
-                .thenReturn(pagina);
+                when(productService.findAllInCategory(
+                        0, PageRequest.of(0, 3)))
+                        .thenReturn(pagina);
 
-        CategoryPage resultado =
-                categoryController.showOne(0, 1, 3);
+                CategoryPage resultado =
+                        categoryController.showOne(0, 1, 3);
 
-        assertEquals("Books", resultado.getCategory());
-        assertSame(pagina, resultado.getPage());
-    }
+                assertEquals("Books", resultado.getCategory());
+                assertSame(pagina, resultado.getPage());
+        }
 
-    @Test
-    void showOneCategoriaInexistenteLanzaExcepcion() {
+        @Test
+        void showOneCategoriaInexistenteLanzaExcepcion() {
         when(categoryService.findByCategoryType(9))
                 .thenThrow(new MyException(
                         ResultEnum.CATEGORY_NOT_FOUND));
 
-        assertThrows(MyException.class,
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
                 () -> categoryController.showOne(9, 1, 3));
-    }
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        }
+
+        @Test
+        void showOneCategoriaInexistenteDevuelve404() throws Exception {
+        when(categoryService.findByCategoryType(10))
+                .thenThrow(new MyException(
+                        ResultEnum.CATEGORY_NOT_FOUND));
+
+        MockMvcBuilders.standaloneSetup(categoryController)
+                .build()
+                .perform(get("/category/10")
+                        .param("page", "1")
+                        .param("size", "3"))
+                .andExpect(status().isNotFound());
+        }
 }

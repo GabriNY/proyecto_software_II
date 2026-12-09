@@ -152,3 +152,52 @@ El análisis posterior a la corrección incluyó el frontend y la API sin autent
 - [Resumen JSON](evidencias/04-zap-after-frontend-fix.json)
 - [Actualización de Nginx](evidencias/04-nginx-upgraded.png)
 - [Refuerzo de cabeceras](evidencias/05-frontend-hardened.png)
+
+## Corrección del error HTTP 500 en categorías — Issue #73
+
+OWASP ZAP identificó tres alertas relacionadas con una respuesta HTTP 500 al consultar una categoría inexistente.
+
+Se corrigió el manejo de la excepción en CategoryController para devolver HTTP 404 Not Found.
+
+La corrección fue validada mediante solicitudes HTTP directas, pruebas Java, Newman y un nuevo análisis de OWASP ZAP.
+
+### Resultados del backend
+
+| Riesgo | Antes | Después |
+|---|---:|---:|
+| Alto | 0 | 0 |
+| Medio | 0 | 0 |
+| Bajo | 4 | 1 |
+| Informativo | 3 | 3 |
+| Total | 7 | 4 |
+
+Las siguientes alertas dejaron de detectarse:
+
+- A Server Error response code was returned by the server.
+- Application Error Disclosure.
+- Information Disclosure - Debug Error Messages.
+
+La reducción de categorías de alertas del backend fue del 42.86 %.
+
+### Evolución general de seguridad
+
+| Riesgo | Inicial | Después de las correcciones |
+|---|---:|---:|
+| Alto | 1 | 0 |
+| Medio | 2 | 2 |
+| Bajo | 10 | 2 |
+| Informativo | 5 | 5 |
+| Total | 18 | 9 |
+
+Se obtuvo una reducción acumulada del 50 % en las categorías de alertas de los análisis pasivos sin autenticación del backend y frontend.
+
+El código global de salida es 2, correspondiente a advertencias pendientes.
+
+Los riesgos residuales permanecen documentados y visibles. No se han desactivado reglas de OWASP ZAP.
+
+Estos resultados no garantizan la ausencia de otras vulnerabilidades. El análisis autenticado deberá repetirse durante la validación final.
+
+### Evidencias
+
+- [Reporte posterior a la corrección](evidencias/06-zap-after-category-fix.html)
+- [Resumen JSON](evidencias/06-zap-after-category-fix.json)
