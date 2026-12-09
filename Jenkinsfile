@@ -235,18 +235,27 @@ pipeline {
 
             steps {
                 timeout(time: 20, unit: 'MINUTES') {
+
+                    bat 'if exist security-tests\\reports rmdir /s /q security-tests\\reports'
+
+                    bat 'docker image inspect %ESHOP_ZAP_IMAGE%'
+
                     script {
                         int rc = bat(
                             returnStatus: true,
                             script: 'node security-tests/run-zap.js --authorized-local'
                         )
 
-                        if (rc == 2) {
-                            unstable('OWASP ZAP: advertencias pendientes')
-                        } else if (rc != 0) {
-                            error("OWASP ZAP: codigo ${rc}")
+                        echo "Codigo de salida OWASP ZAP: ${rc}"
+
+                        if (rc == 0) {
+                            echo 'Analisis de seguridad aprobado.'
+                        } else if (rc == 2) {
+                            unstable('OWASP ZAP: advertencias de seguridad pendientes.')
+                        } else if (rc == 1) {
+                            error('OWASP ZAP: alertas de seguridad bloqueantes.')
                         } else {
-                            echo 'Analisis OWASP ZAP aprobado'
+                            error("OWASP ZAP: error de ejecucion (${rc}).")
                         }
                     }
                 }
@@ -298,7 +307,16 @@ pipeline {
                 allowEmptyArchive: true
             )
         }
+        unstable {
+            echo 'Pipeline ejecutado con advertencias. Revisar los reportes.'
+        }
 
+        cleanup {
+            bat(
+                script: 'docker compose -p eshop-ci down --remove-orphans',
+                returnStatus: true
+            )
+        }
         success {
             echo 'Pipeline completado correctamente.'
         }
