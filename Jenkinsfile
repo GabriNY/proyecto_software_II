@@ -38,14 +38,16 @@ pipeline {
             }
         }
 
-        stage('4. Analisis Estatico SonarQube') {
+        stage('4. Analisis Estatico y Quality Gate SonarQube') {
             steps {
                 dir('backend') {
                     withSonarQubeEnv('SonarQube') {
                         bat '''
-                            mvnw.cmd -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar ^
+                            mvnw.cmd -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar ^
                             -Dsonar.projectKey=proyecto_software_ii ^
-                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml ^
+                            -Dsonar.qualitygate.wait=true ^
+                            -Dsonar.qualitygate.timeout=300
                         '''
                     }
                 }
