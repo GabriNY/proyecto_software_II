@@ -47,7 +47,9 @@
 
 ## 2. Tablero en GitHub Projects
 
-https://github.com/users/GabriNY/projects/6· ⏳ *Captura: `docs/evidencias/gestion/`*
+Tablero: https://github.com/users/GabriNY/projects/6
+
+![Tablero en GitHub Projects](../evidencias/03-github-project.png)
 
 Columnas exigidas por el curso y su uso:
 

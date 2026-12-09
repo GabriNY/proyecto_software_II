@@ -163,7 +163,9 @@ Reglas verificadas en el código:
 | `/profile` | Edición de perfil | `AuthGuard` |
 | `/seller/product`, `/seller/product/:id/edit` | Administración de productos | `AuthGuard` + rol Employee/Manager |
 
-Capturas de la interfaz: [docs/evidencias](docs/evidencias/README.md#aplicación-web).
+Captura de la aplicación desplegada:
+
+![Catálogo de E-Shop en localhost:8082](docs/evidencias/33-catalogo.png)
 
 ---
 
@@ -679,18 +681,34 @@ Resultados de una ejecución completa del pipeline:
 | Etapa | Resultado |
 |---|---|
 | Pruebas unitarias (JUnit + Mockito) | **127 pruebas, 127 aprobadas**, 0 fallos, 0 errores |
-| Cobertura (JaCoCo) | reporte HTML/XML generado y archivado en Jenkins ⏳ *[% final]* |
+| Cobertura (JaCoCo) | **62.4 %** en todo el backend y **83.7 %** en el código nuevo |
 | SonarQube | **Quality Gate PASSED**; se corrigieron 22 incidencias (20 de mantenibilidad y 2 de seguridad) |
 | Pruebas API (Newman) | **64 solicitudes, 235 verificaciones, 0 fallos** |
 | Pruebas funcionales (Selenium) | **15 pruebas aprobadas** (5 carrito, 5 catálogo, 5 autenticación) |
-| Rendimiento (JMeter) | **40 muestras, 0 % de errores**; promedio 38.075 ms, mínimo 12 ms, máximo 101 ms (1 usuario, 10 iteraciones) |
+| Rendimiento (JMeter) | **40 muestras, 0 % de errores**; promedio 42.88 ms, mínimo 11 ms, máximo 122 ms (1 usuario, 10 iteraciones) |
 | Seguridad (OWASP ZAP) | **0 altas, 2 medias, 2 bajas, 5 informativas** (API + frontend) → build UNSTABLE |
 | Despliegue | entorno `eshop-release` en 8082/8083, verificado por la etapa 14 |
 | Persistencia | datos conservados tras una nueva ejecución de Jenkins y tras reiniciar el backend |
 
 En total Jenkins registra **377 pruebas aprobadas** por ejecución (127 unitarias + 235 verificaciones API + 15 funcionales).
 
-### 12.1 Mejoras de seguridad documentadas
+### 12.1 SonarQube y JaCoCo
+
+| Métrica | Código nuevo | Código general |
+|---|---:|---:|
+| Cobertura (JaCoCo) | 83.7 % | 62.4 % |
+| Duplicación de código | 1.09 % | 1.3 % |
+| Incidencias de seguridad | 0 | 7 |
+| Incidencias de fiabilidad | 0 | 10 |
+| Incidencias de mantenibilidad | 0 | 126 |
+| Incidencias aceptadas | 0 | 0 |
+| Security Hotspots | 0 | 0 |
+
+**Quality Gate: PASSED.** El código nuevo pasa las condiciones del Quality Gate: cobertura sobre el 80 %, duplicación bajo el 3 % y ninguna incidencia nueva ni aceptada.
+
+Las incidencias del código general son deuda técnica que viene de antes y que todavía no se resolvió. La cobertura total del backend es 62.4 %.
+
+### 12.2 Mejoras de seguridad documentadas
 
 | Análisis ZAP | Inicial | Final |
 |---|---|---|
@@ -699,7 +717,13 @@ En total Jenkins registra **377 pruebas aprobadas** por ejecución (127 unitaria
 
 Correcciones: actualización de Nginx y cabeceras HTTP de seguridad (#72), respuesta 404 en lugar de 500 para categorías inexistentes (#73), contraseña fuera de las respuestas de usuario (#68) y DTO contra *mass assignment* (#61, #80).
 
-### 12.2 Evidencias
+### 12.3 Evidencias
+
+| Pipeline en Jenkins (14 etapas) | Quality Gate en SonarQube |
+|---|---|
+| ![Etapas del pipeline en Jenkins](docs/evidencias/10-jenkins-etapas.png) | ![Dashboard de SonarQube](docs/evidencias/20-sonarqube.png) |
+| **Tablero en GitHub Projects** | **Aprobación manual del despliegue** |
+| ![Tablero del proyecto](docs/evidencias/03-github-project.png) | ![Aprobación del despliegue](docs/evidencias/13-jenkins-aprobacion.png) |
 
 Organizadas por criterio de la rúbrica en **[docs/evidencias/README.md](docs/evidencias/README.md)**, con enlaces a los reportes que ya están en el repositorio (`api-tests/evidencias`, `security-tests/evidencias`, `docs/api/evidencias`, `performance-tests/reportes`).
 
