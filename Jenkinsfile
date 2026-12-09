@@ -113,7 +113,74 @@ pipeline {
                 }
             }
         }
-        stage('9. Publicacion de Artefactos') {
+        stage('9. Pruebas de Rendimiento JMeter') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    powershell '''
+                        $salida = "performance-tests/target/build-$env:BUILD_NUMBER"
+
+                        New-Item -ItemType Directory -Force -Path $salida |
+                            Out-Null
+
+                        & "$env:JMETER_HOME/bin/jmeter.bat" `
+                            -n `
+                            -t "performance-tests/carrito-escritura.jmx" `
+                            -l "$salida/resultados.jtl" `
+                            -j "$salida/jmeter.log" `
+                            -e `
+                            -o "$salida/html"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Error durante la ejecucion de JMeter"
+                        }
+
+                        $resultados = @(
+                            Import-Csv "$salida/resultados.jtl"
+                        )
+
+                        if ($resultados.Count -eq 0) {
+                            throw "JMeter no genero muestras"
+                        }
+
+                        $errores = @(
+                            $resultados |
+                            Where-Object { $_.success -ne "true" }
+                        )
+
+                        $total = $resultados.Count
+                        $fallidas = $errores.Count
+                        $exitosas = $total - $fallidas
+
+                        $porcentaje = [Math]::Round(
+                            100.0 * $fallidas / $total, 2
+                        )
+
+                        $promedio = (
+                            $resultados |
+                            Measure-Object -Property elapsed -Average
+                        ).Average
+
+                        Write-Host "===== RESULTADOS JMETER ====="
+                        Write-Host "Total de muestras: $total"
+                        Write-Host "Muestras exitosas: $exitosas"
+                        Write-Host "Muestras fallidas: $fallidas"
+                        Write-Host "Porcentaje de error: $porcentaje %"
+                        Write-Host "Tiempo promedio: $promedio ms"
+
+                        if ($fallidas -gt 0) {
+                            $errores |
+                                Select-Object label, responseCode, failureMessage |
+                                Format-Table
+
+                            throw "Se detectaron errores en las pruebas de rendimiento"
+                        }
+
+                        Write-Host "Pruebas de rendimiento aprobadas"
+                    '''
+                }
+            }
+        }
+        stage('10. Publicacion de Artefactos') {
                 steps {
                     archiveArtifacts(
                         artifacts: 'backend/target/*.jar',
@@ -132,6 +199,10 @@ pipeline {
 
             archiveArtifacts(
                 artifacts: 'backend/target/site/jacoco/**/*',
+                allowEmptyArchive: true
+            )
+            archiveArtifacts(
+                artifacts: "performance-tests/target/build-${env.BUILD_NUMBER}/**/*",
                 allowEmptyArchive: true
             )
         }
