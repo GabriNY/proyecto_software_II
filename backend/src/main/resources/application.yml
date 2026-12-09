@@ -33,3 +33,16 @@ server:
 # Sobreescribir con la variable JWT_SECRET en produccion.
 jwtSecret: ${JWT_SECRET:cambiar-esta-clave-en-produccion-shop-api-secreto-hs512-2025-minimo-64-caracteres}
 jwtExpiration: ${JWT_EXPIRATION:86400}
+
+springdoc:
+  packages-to-scan: me.zhulin.shopapi.api
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: false
+    disable-swagger-default-url: true
