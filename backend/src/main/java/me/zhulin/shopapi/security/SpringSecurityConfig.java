@@ -77,6 +77,13 @@ public class SpringSecurityConfig {
                 })
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).permitAll()
                         .requestMatchers("/profile/**").authenticated()
                         .requestMatchers("/cart/**").hasAnyRole("CUSTOMER")
                         .requestMatchers("/order/finish/**").hasAnyRole("EMPLOYEE", "MANAGER")
